@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taj Mahal & Agra Adventure</title>
+    <style>
+        :root {
+            --marble: #ffffff;
+            --river-blue: #0077be;
+            --taj-gold: #c5a059;
+            --garden-green: #2e7d32;
+            --text-dark: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Fixed Scoreboard */
+        #score-board {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--taj-gold);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        #quiz-container {
+            background: var(--marble);
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            text-align: center;
+            position: relative;
+        }
+
+        .progress-bar {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        h2 { color: var(--river-blue); margin-bottom: 20px; }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .option-btn {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: 0.3s;
+        }
+
+        .option-btn:hover { background: #f9f9f9; border-color: var(--taj-gold); }
+        .option-btn:disabled { cursor: default; }
+
+        /* Feedback Colors */
+        .correct { background: #d4edda !important; border-color: #28a745 !important; }
+        .wrong { background: #f8d7da !important; border-color: #dc3545 !important; }
+
+        #feedback-area {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            text-align: left;
+            background: #eef2f7;
+            border-left: 5px solid var(--river-blue);
+        }
+
+        #next-btn {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: var(--river-blue);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: none;
+            font-size: 1rem;
+        }
+
+        #next-btn:hover { background: #005fa3; }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="score-board">Score: <span id="score-val">0</span> / 30</div>
+
+<div id="quiz-container">
+    <div id="quiz-header">
+        <div class="progress-bar">Question <span id="q-num">1</span> of 30</div>
+        <h2 id="question-text">Loading question...</h2>
+    </div>
+
+    <div class="options-container" id="options-bin">
+        </div>
+
+    <div id="feedback-area">
+        <strong id="result-msg"></strong>
+        <p id="explanation-text"></p>
+    </div>
+
+    <button id="next-btn" onclick="nextQuestion()">Next Question →</button>
+
+    <div id="final-screen" class="hidden">
+        <h1>🎉 Great Job!</h1>
+        <p>You have finished the Agra & Taj Mahal Quiz.</p>
+        <h2 id="final-score"></h2>
+        <button onclick="location.reload()" id="next-btn" style="display:inline-block;">Try Again</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "In which Indian city is the Taj Mahal located?", o: ["Delhi", "Mumbai", "Agra", "Jaipur"], a: 2, e: "The Taj Mahal is the most famous landmark in the city of Agra." },
+        { q: "Which Emperor built the Taj Mahal?", o: ["Akbar", "Shah Jahan", "Humayun", "Aurangzeb"], a: 1, e: "Shah Jahan built it in memory of his wife, Mumtaz Mahal." },
+        { q: "What color is the Taj Mahal's famous dome?", o: ["Pink", "Bright Gold", "White", "Blue"], a: 2, e: "The entire main building is made of shimmering white marble." },
+        { q: "The Taj Mahal sits on the banks of which river?", o: ["Ganges", "Yamuna", "Indus", "Nile"], a: 1, e: "The Yamuna River flows right behind the Taj Mahal." },
+        { q: "What is the Taj Mahal actually used for?", o: ["A Palace", "A Tomb", "A Library", "A School"], a: 1, e: "It is a mausoleum (a tomb) where the Emperor and his wife are buried." },
+        { q: "About how many workers helped build the Taj Mahal?", o: ["500", "2,000", "20,000", "1 Million"], a: 2, e: "It took 20,000 workers and about 22 years to complete!" },
+        { q: "Which famous fort is also located in Agra?", o: ["Red Fort", "Amer Fort", "London Tower", "The Bastille"], a: 0, f: "The Agra Red Fort was the main home for many Mughal Emperors." },
+        { q: "What animal was used to carry the heavy marble during construction?", o: ["Camels", "Elephants", "Horses", "Donkeys"], a: 1, e: "Over 1,000 elephants were used to transport building materials." },
+        { q: "Why does the Taj Mahal sometimes look pink or golden?", o: ["It's painted", "It reflects the sunlight", "Special lights", "It's a trick"], a: 1, e: "The white marble reflects the colors of the sunrise and sunset." },
+        { q: "The garden in front of the Taj Mahal is divided into how many parts?", o: ["Two", "Four", "Six", "Eight"], a: 1, e: "This is the 'Charbagh' style, which means 'Four Gardens'." },
+        { q: "What is the Taj Mahal's nickname?", o: ["The Pink Palace", "A Teardrop on the Cheek of Time", "The Golden Gate", "The White House"], a: 1, f: "The poet Rabindranath Tagore called it a 'teardrop on the cheek of time'." },
+        { q: "Which stone is NOT found in the walls of the Taj Mahal?", o: ["Lapis Lazuli", "Jade", "Crystal", "Plastic"], a: 3, e: "The walls are decorated with 28 types of precious and semi-precious stones." },
+        { q: "How many tall minarets (towers) stand at the corners of the Taj?", o: ["1", "2", "3", "4"], a: 3, e: "There are 4 minarets, built slightly leaning out so they wouldn't hit the main tomb if they fell." },
+        { q: "Which emperor was Shah Jahan's grandfather?", o: ["Akbar", "Babur", "Jahangir", "Aurangzeb"], a: 0, e: "Akbar the Great was the grandfather of Shah Jahan." },
+        { q: "What is the name of the entrance gate to the Taj Mahal?", o: ["The Front Door", "Darwaza-i-Rauza", "Buland Darwaza", "Ganesh Pol"], a: 1, e: "The Darwaza-i-Rauza is the massive main gateway." },
+        { q: "Which country's architecture influenced the Taj Mahal style?", o: ["China", "Persia (Iran)", "England", "Japan"], a: 1, e: "The Taj is a mix of Indian, Persian, and Islamic styles." },
+        { q: "Who designed the Taj Mahal?", o: ["Shah Jahan himself", "Ustad Ahmad Lahauri", "A British architect", "No one knows"], a: 1, e: "Ustad Ahmad Lahauri is credited as the chief architect." },
+        { q: "Is the Taj Mahal one of the 7 Wonders of the World?", o: ["No", "Yes", "Only on Tuesdays", "It used to be"], a: 1, e: "It was voted as one of the New 7 Wonders of the World in 2007." },
+        { q: "What happens to the Taj Mahal during a full moon?", o: ["It disappears", "It glows beautifully", "It turns green", "It closes"], a: 1, e: "The white marble glows under the moonlight, and people can visit at night." },
+        { q: "What city was the capital of the Mughal Empire before Delhi?", o: ["Mumbai", "Agra", "Jaipur", "Kolkata"], a: 1, e: "Agra was the capital for many years during the Mughal reign." },
+        { q: "What is 'Pietra Dura'?", o: ["A type of food", "Stone inlay work", "A dance move", "A language"], a: 1, e: "It is the art of fitting tiny colored stones into marble to make flower patterns." },
+        { q: "The four minarets are about how tall?", o: ["10 meters", "40 meters", "100 meters", "500 meters"], a: 1, e: "They are roughly 40 meters (130 feet) tall." },
+        { q: "What sits directly across the river from the Taj Mahal?", o: ["A shopping mall", "The Mehtab Bagh garden", "A mountain", "A giant forest"], a: 1, e: "Mehtab Bagh is the 'Moonlight Garden' that perfectly aligns with the Taj." },
+        { q: "Legend says Shah Jahan wanted to build a second Taj Mahal in what color?", o: ["Blue", "Gold", "Black", "Green"], a: 2, e: "The legend of the 'Black Taj Mahal' says he wanted a matching black tomb for himself." },
+        { q: "The Taj Mahal is a UNESCO World Heritage site. What does that mean?", o: ["It is a park", "It is protected for history", "It is a new building", "It is a school"], a: 1, e: "It means it is officially recognized as a place of great value to the world." },
+        { q: "How do you reach Agra from Delhi today?", o: ["Only by boat", "By train or car", "Only by helicopter", "By walking"], a: 1, e: "The Gatimaan Express is a very fast train that connects the two cities." },
+        { q: "What is the main gate made of?", o: ["White Marble", "Red Sandstone", "Solid Gold", "Glass"], a: 1, e: "The gate is made of red sandstone, which contrasts with the white Taj Mahal." },
+        { q: "Are there any symbols of other religions in the Taj Mahal?", o: ["Yes, lotus flowers", "No, none", "Only cross shapes", "Stars and stripes"], a: 0, e: "You can find carvings of lotus flowers, which are important in Indian culture." },
+        { q: "How many domes does the Taj Mahal have?", o: ["1 big dome", "5 domes total", "10 domes", "0 domes"], a: 1, e: "It has one giant central dome and four smaller 'chhatris' (domed kiosks) around it." },
+        { q: "Can you take a car right up to the front door of the Taj Mahal?", o: ["Yes", "No, it's a pollution-free zone", "Only if you pay", "Only on weekends"], a: 1, e: "To protect the marble from pollution, only electric vehicles are allowed near it!" }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    const qText = document.getElementById('question-text');
+    const optionsBin = document.getElementById('options-bin');
+    const qNum = document.getElementById('q-num');
+    const feedbackArea = document.getElementById('feedback-area');
+    const resMsg = document.getElementById('result-msg');
+    const expText = document.getElementById('explanation-text');
+    const nextBtn = document.getElementById('next-btn');
+    const scoreVal = document.getElementById('score-val');
+
+    function loadQuestion() {
+        const data = questions[currentIdx];
+        qText.innerText = data.q;
+        qNum.innerText = currentIdx + 1;
+        optionsBin.innerHTML = "";
+        feedbackArea.style.display = "none";
+        nextBtn.style.display = "none";
+
+        data.o.forEach((opt, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => selectOption(i);
+            optionsBin.appendChild(btn);
+        });
+    }
+
+    function selectOption(idx) {
+        const data = questions[currentIdx];
+        const buttons = optionsBin.getElementsByClassName('option-btn');
+        
+        // Disable all buttons
+        for (let b of buttons) b.disabled = true;
+
+        if (idx === data.a) {
+            buttons[idx].classList.add('correct');
+            resMsg.innerText = "🌟 Correct!";
+            score++;
+            scoreVal.innerText = score;
+        } else {
+            buttons[idx].classList.add('wrong');
+            buttons[data.a].classList.add('correct');
+            resMsg.innerText = "❌ Not quite!";
+        }
+
+        expText.innerText = data.e;
+        feedbackArea.style.display = "block";
+        nextBtn.style.display = "inline-block";
+    }
+
+    function nextQuestion() {
+        currentIdx++;
+        if (currentIdx < questions.length) {
+            loadQuestion();
+        } else {
+            showFinal();
+        }
+    }
+
+    function showFinal() {
+        document.getElementById('quiz-header').classList.add('hidden');
+        optionsBin.classList.add('hidden');
+        feedbackArea.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+        
+        const finalScreen = document.getElementById('final-screen');
+        finalScreen.classList.remove('hidden');
+        document.getElementById('final-score').innerText = `You scored ${score} out of 30!`;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
